@@ -1,0 +1,43 @@
+/* FitTrack – modern dark theme */
+:root {
+	--bg-primary: #0f172a;
+	--bg-secondary: #1e293b;
+	--bg-tertiary: #334155;
+	--border: #334155;
+	--text-primary: #f1f5f9;
+	--text-secondary: #94a3b8;
+	--text-muted: #64748b;
+	--accent: #38bdf8;
+	--accent-hover: #7dd3fc;
+	--accent-muted: rgba(56, 189, 248, 0.15);
+	--success: #34d399;
+	--danger: #f87171;
+	--radius: 12px;
+	--radius-sm: 8px;
+	--shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.2);
+	--font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	scroll-behavior: smooth;
+}
+
+body {
+	margin: 0;
+	background: var(--bg-primary);
+	color: var(--text-primary);
+	font-family: var(--font-sans);
+	line-height: 1.6;
+	-webkit-font-smoothing: antialiased;
+}
+
+input,
+button {
+	font-family: inherit;
+}
