@@ -20,12 +20,13 @@ export function getOAuth2Client(): OAuth2Client {
 	return new OAuth2Client(clientId, clientSecret, redirectUri);
 }
 
-export function getAuthUrl(): string {
+export function getAuthUrl(state: string): string {
 	const client = getOAuth2Client();
 	return client.generateAuthUrl({
 		access_type: 'offline',
 		scope: SCOPES,
-		prompt: 'consent' // Force consent to get refresh token
+		prompt: 'consent', // Force consent to get refresh token
+		state
 	});
 }
 

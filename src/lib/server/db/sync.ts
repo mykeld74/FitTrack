@@ -52,31 +52,37 @@ export async function upsertDailyActivity(entries: DailyActivityFromFit[]): Prom
 export async function insertWorkouts(workoutsToInsert: WorkoutFromFit[]): Promise<number> {
 	if (workoutsToInsert.length === 0) return 0;
 
-	await db.insert(workouts).values(
-		workoutsToInsert.map((w) => ({
-			date: w.date,
-			workoutType: w.workoutType,
-			durationMinutes: w.durationMinutes,
-			caloriesBurned: w.caloriesBurned,
-			startTime: w.startTime,
-			endTime: w.endTime
-		}))
-	);
-	return workoutsToInsert.length;
+	const result = await db
+		.insert(workouts)
+		.values(
+			workoutsToInsert.map((w) => ({
+				date: w.date,
+				workoutType: w.workoutType,
+				durationMinutes: w.durationMinutes,
+				caloriesBurned: w.caloriesBurned,
+				startTime: w.startTime,
+				endTime: w.endTime
+			}))
+		)
+		.onConflictDoNothing();
+	return result.rowCount ?? 0;
 }
 
 export async function insertWeightEntries(entries: WeightFromFit[]): Promise<number> {
 	if (entries.length === 0) return 0;
 
-	await db.insert(weightEntries).values(
-		entries.map((w) => ({
-			date: w.date,
-			time: w.time,
-			kg: w.kg.toString(),
-			lbs: w.lbs.toString()
-		}))
-	);
-	return entries.length;
+	const result = await db
+		.insert(weightEntries)
+		.values(
+			entries.map((w) => ({
+				date: w.date,
+				time: w.time,
+				kg: w.kg.toString(),
+				lbs: w.lbs.toString()
+			}))
+		)
+		.onConflictDoNothing();
+	return result.rowCount ?? 0;
 }
 
 export async function insertActivitySegments(
@@ -84,45 +90,54 @@ export async function insertActivitySegments(
 ): Promise<number> {
 	if (entries.length === 0) return 0;
 
-	await db.insert(activitySegments).values(
-		entries.map((s) => ({
-			date: s.date,
-			activityType: s.activityType,
-			startTime: s.startTime,
-			endTime: s.endTime,
-			durationMinutes: s.durationMinutes
-		}))
-	);
-	return entries.length;
+	const result = await db
+		.insert(activitySegments)
+		.values(
+			entries.map((s) => ({
+				date: s.date,
+				activityType: s.activityType,
+				startTime: s.startTime,
+				endTime: s.endTime,
+				durationMinutes: s.durationMinutes
+			}))
+		)
+		.onConflictDoNothing();
+	return result.rowCount ?? 0;
 }
 
 export async function insertBmrEntries(entries: BmrFromFit[]): Promise<number> {
 	if (entries.length === 0) return 0;
 
-	await db.insert(bmrEntries).values(
-		entries.map((b) => ({
-			date: b.date,
-			time: b.time,
-			bmr: b.bmr.toString()
-		}))
-	);
-	return entries.length;
+	const result = await db
+		.insert(bmrEntries)
+		.values(
+			entries.map((b) => ({
+				date: b.date,
+				time: b.time,
+				bmr: b.bmr.toString()
+			}))
+		)
+		.onConflictDoNothing();
+	return result.rowCount ?? 0;
 }
 
 export async function insertExerciseSets(entries: ExerciseSetFromFit[]): Promise<number> {
 	if (entries.length === 0) return 0;
 
-	await db.insert(exerciseSets).values(
-		entries.map((e) => ({
-			date: e.date,
-			exerciseType: e.exerciseType,
-			startTime: e.startTime,
-			endTime: e.endTime,
-			repetitions: e.repetitions ?? null,
-			resistanceType: e.resistanceType ?? null,
-			resistanceKg: e.resistanceKg != null ? e.resistanceKg.toString() : null,
-			durationMs: e.durationMs ?? null
-		}))
-	);
-	return entries.length;
+	const result = await db
+		.insert(exerciseSets)
+		.values(
+			entries.map((e) => ({
+				date: e.date,
+				exerciseType: e.exerciseType,
+				startTime: e.startTime,
+				endTime: e.endTime,
+				repetitions: e.repetitions ?? null,
+				resistanceType: e.resistanceType ?? null,
+				resistanceKg: e.resistanceKg != null ? e.resistanceKg.toString() : null,
+				durationMs: e.durationMs ?? null
+			}))
+		)
+		.onConflictDoNothing();
+	return result.rowCount ?? 0;
 }

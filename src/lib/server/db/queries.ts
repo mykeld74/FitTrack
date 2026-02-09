@@ -7,7 +7,7 @@ import {
 	bmrEntries,
 	exerciseSets
 } from './schema';
-import { desc, eq, sql, and, gte, lte } from 'drizzle-orm';
+import { desc, eq, sql, and, gte, lte, max } from 'drizzle-orm';
 
 // Weight queries
 export async function getWeightEntries(startDate?: Date, endDate?: Date) {
@@ -239,4 +239,23 @@ export async function getExerciseSets(startDate?: Date, endDate?: Date) {
 		);
 	}
 	return await query;
+}
+
+// Get the latest date across all data tables for incremental sync
+export async function getLatestSyncDate(): Promise<string | null> {
+	const [w, da, wo, as_, bm, es] = await Promise.all([
+		db.select({ latest: max(weightEntries.date) }).from(weightEntries),
+		db.select({ latest: max(dailyActivity.date) }).from(dailyActivity),
+		db.select({ latest: max(workouts.date) }).from(workouts),
+		db.select({ latest: max(activitySegments.date) }).from(activitySegments),
+		db.select({ latest: max(bmrEntries.date) }).from(bmrEntries),
+		db.select({ latest: max(exerciseSets.date) }).from(exerciseSets)
+	]);
+
+	const dates = [w[0]?.latest, da[0]?.latest, wo[0]?.latest, as_[0]?.latest, bm[0]?.latest, es[0]?.latest]
+		.filter((d): d is string => d != null)
+		.sort();
+
+	// Return the earliest "latest date" so we catch gaps in all tables
+	return dates.length > 0 ? dates[0] : null;
 }

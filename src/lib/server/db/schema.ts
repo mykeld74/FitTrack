@@ -45,15 +45,21 @@ export const workouts = pgTable(
 	},
 	(table) => ({
 		dateIdx: index('workouts_date_idx').on(table.date),
-		workoutTypeIdx: index('workouts_type_idx').on(table.workoutType)
+		workoutTypeIdx: index('workouts_type_idx').on(table.workoutType),
+		uniqueWorkout: uniqueIndex('workouts_unique').on(
+			table.date,
+			table.workoutType,
+			table.startTime,
+			table.endTime
+		)
 	})
 );
 
 // Google Fit OAuth tokens (single-user; one row stores the connection)
 export const googleFitTokens = pgTable('google_fit_tokens', {
 	id: serial('id').primaryKey(),
-	accessToken: varchar('access_token', { length: 2048 }).notNull(),
-	refreshToken: varchar('refresh_token', { length: 512 }),
+	accessToken: varchar('access_token', { length: 4096 }).notNull(),
+	refreshToken: varchar('refresh_token', { length: 1024 }),
 	expiryDate: timestamp('expiry_date').notNull(),
 	createdAt: timestamp('created_at').defaultNow().notNull(),
 	updatedAt: timestamp('updated_at').defaultNow().notNull()
@@ -73,7 +79,13 @@ export const activitySegments = pgTable(
 		updatedAt: timestamp('updated_at').defaultNow().notNull()
 	},
 	(table) => ({
-		dateIdx: index('activity_segments_date_idx').on(table.date)
+		dateIdx: index('activity_segments_date_idx').on(table.date),
+		uniqueSegment: uniqueIndex('activity_segments_unique').on(
+			table.date,
+			table.activityType,
+			table.startTime,
+			table.endTime
+		)
 	})
 );
 
@@ -89,7 +101,8 @@ export const bmrEntries = pgTable(
 		updatedAt: timestamp('updated_at').defaultNow().notNull()
 	},
 	(table) => ({
-		dateIdx: index('bmr_entries_date_idx').on(table.date)
+		dateIdx: index('bmr_entries_date_idx').on(table.date),
+		uniqueBmr: uniqueIndex('bmr_entries_unique').on(table.date, table.time)
 	})
 );
 
@@ -110,7 +123,13 @@ export const exerciseSets = pgTable(
 		updatedAt: timestamp('updated_at').defaultNow().notNull()
 	},
 	(table) => ({
-		dateIdx: index('exercise_sets_date_idx').on(table.date)
+		dateIdx: index('exercise_sets_date_idx').on(table.date),
+		uniqueExercise: uniqueIndex('exercise_sets_unique').on(
+			table.date,
+			table.exerciseType,
+			table.startTime,
+			table.endTime
+		)
 	})
 );
 
@@ -127,6 +146,7 @@ export const weightEntries = pgTable(
 		updatedAt: timestamp('updated_at').defaultNow().notNull()
 	},
 	(table) => ({
-		dateIdx: index('weight_entries_date_idx').on(table.date)
+		dateIdx: index('weight_entries_date_idx').on(table.date),
+		uniqueWeight: uniqueIndex('weight_entries_unique').on(table.date, table.time, table.kg)
 	})
 );

@@ -1,14 +1,23 @@
 import { redirect } from '@sveltejs/kit';
 import { exchangeCodeForTokens } from '$lib/server/googleFit/auth';
+import { encrypt } from '$lib/server/crypto';
 import { db } from '$lib/server/db';
 import { googleFitTokens } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ url }) => {
+export const GET: RequestHandler = async ({ url, cookies }) => {
 	const code = url.searchParams.get('code');
 	if (!code) {
 		throw redirect(302, '/?error=missing_code');
+	}
+
+	const returnedState = url.searchParams.get('state');
+	const storedState = cookies.get('oauth_state');
+	cookies.delete('oauth_state', { path: '/' });
+
+	if (!returnedState || !storedState || returnedState !== storedState) {
+		throw redirect(302, '/?error=invalid_state');
 	}
 
 	try {
@@ -17,8 +26,8 @@ export const GET: RequestHandler = async ({ url }) => {
 		// Upsert tokens (single row, id=1)
 		const existing = await db.select().from(googleFitTokens).limit(1);
 		const tokenRow = {
-			accessToken,
-			refreshToken: refreshToken ?? null,
+			accessToken: encrypt(accessToken),
+			refreshToken: refreshToken ? encrypt(refreshToken) : null,
 			expiryDate,
 			updatedAt: new Date()
 		};
@@ -30,8 +39,8 @@ export const GET: RequestHandler = async ({ url }) => {
 				.where(eq(googleFitTokens.id, existing[0].id));
 		} else {
 			await db.insert(googleFitTokens).values({
-				accessToken,
-				refreshToken: refreshToken ?? null,
+				accessToken: encrypt(accessToken),
+				refreshToken: refreshToken ? encrypt(refreshToken) : null,
 				expiryDate
 			});
 		}

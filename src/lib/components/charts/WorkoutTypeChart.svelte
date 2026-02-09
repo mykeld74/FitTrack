@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount } from 'svelte';
 	import { Chart, registerables, type ChartConfiguration } from 'chart.js';
 
 	// Register all Chart.js components
@@ -117,12 +117,6 @@
 		}
 	});
 
-	onDestroy(() => {
-		if (chartInstance) {
-			chartInstance.destroy();
-			chartInstance = null;
-		}
-	});
 </script>
 
 <div class="chart-container" bind:this={containerElement}>

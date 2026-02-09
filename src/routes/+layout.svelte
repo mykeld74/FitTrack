@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import favicon from '$lib/assets/favicon.svg';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 
 	let { children } = $props();
 </script>
@@ -18,8 +18,8 @@
 
 <div class="app">
 	<nav class="site-nav" aria-label="Main">
-		<a href="/" class:active={$page.url.pathname === '/'}>Dashboard</a>
-		<a href="/tables" class:active={$page.url.pathname === '/tables'}>Data tables</a>
+		<a href="/" class:active={page.url.pathname === '/'}>Dashboard</a>
+		<a href="/tables" class:active={page.url.pathname === '/tables'}>Data tables</a>
 	</nav>
 	<main>
 		{@render children()}

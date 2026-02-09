@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount } from 'svelte';
 	import { Chart, registerables, type ChartConfiguration } from 'chart.js';
 
 	// Register all Chart.js components
@@ -23,7 +23,7 @@
 	let chartInstance: Chart | null = null;
 
 	const chartData = $derived({
-		labels: weightData.map((d) => new Date(d.date).toLocaleDateString()),
+		labels: weightData.map((d) => new Date(d.date + 'T00:00:00').toLocaleDateString()),
 		datasets: [
 			{
 				label: `Weight (${unit === 'kg' ? 'kg' : 'lbs'})`,
@@ -123,12 +123,6 @@
 		}
 	});
 
-	onDestroy(() => {
-		if (chartInstance) {
-			chartInstance.destroy();
-			chartInstance = null;
-		}
-	});
 </script>
 
 <div class="chart-container" bind:this={containerElement}>

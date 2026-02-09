@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { WeightChart } from '$lib/components/charts';
 	import { DailyActivityChart } from '$lib/components/charts';
 	import { WorkoutTypeChart } from '$lib/components/charts';
@@ -274,7 +274,7 @@
 	}
 
 	// URL params for OAuth callback feedback
-	const urlParams = $derived($page.url.searchParams);
+	const urlParams = $derived(page.url.searchParams);
 	const oauthSuccess = $derived(urlParams.get('google_fit') === 'connected');
 	const oauthError = $derived(urlParams.get('error') ?? null);
 </script>

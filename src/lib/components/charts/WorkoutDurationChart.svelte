@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount } from 'svelte';
 	import { Chart, registerables, type ChartConfiguration } from 'chart.js';
 
 	// Register all Chart.js components
@@ -43,7 +43,7 @@
 			return Object.values(grouped)
 				.sort((a, b) => (a.dateKey < b.dateKey ? -1 : a.dateKey > b.dateKey ? 1 : 0))
 				.map((d) => ({
-					label: new Date(d.dateKey).toLocaleDateString(),
+					label: new Date(d.dateKey + 'T00:00:00').toLocaleDateString(),
 					duration: d.totalDuration,
 					count: d.count
 				}));
@@ -172,12 +172,6 @@
 		}
 	});
 
-	onDestroy(() => {
-		if (chartInstance) {
-			chartInstance.destroy();
-			chartInstance = null;
-		}
-	});
 </script>
 
 <div class="chart-container" bind:this={containerElement}>

@@ -462,7 +462,8 @@ export async function fetchExerciseSets(
 export async function fetchAllFromGoogleFit(
 	oauth2Client: OAuth2Client,
 	tokens: TokenRow,
-	daysBack = 365
+	daysBack = 365,
+	customStartDate?: Date
 ): Promise<{
 	dailyActivity: DailyActivityFromFit[];
 	workouts: WorkoutFromFit[];
@@ -474,8 +475,10 @@ export async function fetchAllFromGoogleFit(
 }> {
 	const endDate = new Date();
 	endDate.setHours(23, 59, 59, 999);
-	const startDate = new Date();
-	startDate.setDate(startDate.getDate() - daysBack);
+	const startDate = customStartDate ?? new Date();
+	if (!customStartDate) {
+		startDate.setDate(startDate.getDate() - daysBack);
+	}
 	startDate.setHours(0, 0, 0, 0);
 
 	const { fitness, updatedTokens } = await getAuthenticatedClient(oauth2Client, tokens);

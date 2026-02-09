@@ -1,6 +1,8 @@
 import { json } from '@sveltejs/kit';
 import { getOAuth2Client } from '$lib/server/googleFit/auth';
 import { fetchAllFromGoogleFit } from '$lib/server/googleFit/fetchData';
+import { decrypt, encrypt } from '$lib/server/crypto';
+import { rateLimit } from '$lib/server/rateLimit';
 import { db } from '$lib/server/db';
 import { googleFitTokens } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
@@ -12,9 +14,22 @@ import {
 	insertBmrEntries,
 	insertExerciseSets
 } from '$lib/server/db/sync';
+import { getLatestSyncDate } from '$lib/server/db/queries';
 import type { RequestHandler } from './$types';
 
-export const POST: RequestHandler = async () => {
+export const POST: RequestHandler = async ({ getClientAddress }) => {
+	const ip = getClientAddress();
+	const { allowed, retryAfterMs } = rateLimit(ip, { maxRequests: 5, windowMs: 60_000 });
+	if (!allowed) {
+		return json(
+			{ success: false, error: 'Too many requests. Try again later.' },
+			{
+				status: 429,
+				headers: { 'Retry-After': String(Math.ceil(retryAfterMs / 1000)) }
+			}
+		);
+	}
+
 	try {
 		const [tokenRow] = await db.select().from(googleFitTokens).limit(1);
 		if (!tokenRow) {
@@ -25,12 +40,21 @@ export const POST: RequestHandler = async () => {
 		}
 
 		const tokens = {
-			accessToken: tokenRow.accessToken,
-			refreshToken: tokenRow.refreshToken,
+			accessToken: decrypt(tokenRow.accessToken),
+			refreshToken: tokenRow.refreshToken ? decrypt(tokenRow.refreshToken) : null,
 			expiryDate: new Date(tokenRow.expiryDate)
 		};
 
 		const oauth2Client = getOAuth2Client();
+
+		// Incremental sync: fetch from 2 days before the latest data, not the full year
+		let syncStartDate: Date | undefined;
+		const latestDate = await getLatestSyncDate();
+		if (latestDate) {
+			syncStartDate = new Date(latestDate);
+			syncStartDate.setDate(syncStartDate.getDate() - 2);
+		}
+
 		const {
 			dailyActivity,
 			workouts,
@@ -39,36 +63,32 @@ export const POST: RequestHandler = async () => {
 			bmrEntries,
 			exerciseSets,
 			updatedTokens
-		} = await fetchAllFromGoogleFit(oauth2Client, tokens, 365);
+		} = await fetchAllFromGoogleFit(oauth2Client, tokens, 365, syncStartDate);
 
 		// Persist refreshed tokens if we got new ones
 		if (updatedTokens) {
 			await db
 				.update(googleFitTokens)
 				.set({
-					accessToken: updatedTokens.accessToken,
-					refreshToken: updatedTokens.refreshToken,
+					accessToken: encrypt(updatedTokens.accessToken),
+					refreshToken: updatedTokens.refreshToken
+						? encrypt(updatedTokens.refreshToken)
+						: null,
 					expiryDate: updatedTokens.expiryDate,
 					updatedAt: new Date()
 				})
 				.where(eq(googleFitTokens.id, tokenRow.id));
 		}
 
-		const [
-			activityCount,
-			workoutCount,
-			weightCount,
-			segmentCount,
-			bmrCount,
-			exerciseCount
-		] = await Promise.all([
-			upsertDailyActivity(dailyActivity),
-			insertWorkouts(workouts),
-			insertWeightEntries(weight),
-			insertActivitySegments(activitySegments),
-			insertBmrEntries(bmrEntries),
-			insertExerciseSets(exerciseSets)
-		]);
+		const [activityCount, workoutCount, weightCount, segmentCount, bmrCount, exerciseCount] =
+			await Promise.all([
+				upsertDailyActivity(dailyActivity),
+				insertWorkouts(workouts),
+				insertWeightEntries(weight),
+				insertActivitySegments(activitySegments),
+				insertBmrEntries(bmrEntries),
+				insertExerciseSets(exerciseSets)
+			]);
 
 		return json({
 			success: true,
@@ -83,7 +103,9 @@ export const POST: RequestHandler = async () => {
 		});
 	} catch (err) {
 		console.error('Google Fit sync error:', err);
-		const message = err instanceof Error ? err.message : 'Sync failed';
-		return json({ success: false, error: message }, { status: 500 });
+		return json(
+			{ success: false, error: 'An error occurred during sync. Please try again.' },
+			{ status: 500 }
+		);
 	}
 };
